@@ -1,0 +1,24 @@
+{
+  "rewrites": [
+    {
+      "source": "/join/:code",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/host/:code",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/tv/:code",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/play/:code",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/watch/:code",
+      "destination": "/index.html"
+    }
+  ]
+}
