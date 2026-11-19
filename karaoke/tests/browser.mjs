@@ -139,6 +139,16 @@ try {
   await host.getByRole('button', { name: 'Upload video', exact: true }).click();
   await host.getByRole('button', { name: 'Select', exact: true }).click();
   await tv.getByRole('button', { name: 'Enable TV sound' }).click();
+  await host.getByRole('button', { name: 'Add handoff', exact: true }).click();
+  await host.getByRole('button', { name: 'Add handoff', exact: true }).click();
+  assert.equal(await host.locator('.cuts input').count(), 5);
+  await host.getByRole('button', { name: 'Save handoffs' }).click();
+  await host.locator('.track[aria-label="Turn timeline, 6 segments"]').waitFor();
+  await host.reload();
+  await host.getByLabel('Switch 5 seconds').waitFor();
+  assert.equal(await host.locator('.cuts input').count(), 5);
+  await host.getByRole('button', { name: 'Remove switch 5', exact: true }).click();
+  await host.getByRole('button', { name: 'Remove switch 4', exact: true }).click();
   const cuts = [3, 9, 15];
   for (let i = 0; i < cuts.length; i++)
     await host.getByLabel('Switch ' + (i + 1) + ' seconds').fill(String(cuts[i]));

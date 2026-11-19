@@ -14,6 +14,8 @@ import {
   Check,
   ExternalLink,
   Square,
+  Plus,
+  X,
 } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
 import { Library } from './Library';
@@ -84,6 +86,36 @@ function TurnsEditor({ room, act, disabled }: { room: Room; act: Act; disabled: 
     () => setCuts((JSON.parse(signature) as number[]).slice(0, -1).map((n) => String(n / 1000))),
     [signature]
   );
+  const cutTimes = cuts.map((value) => Math.round(Number(value) * 1000));
+  const duration = room.song?.duration ?? 0;
+  const valid = cutTimes.every(
+    (cut, index) =>
+      cuts[index].trim() !== '' &&
+      Number.isSafeInteger(cut) &&
+      cut > (cutTimes[index - 1] ?? 0) &&
+      cut < duration
+  );
+  const bounds = [0, ...cutTimes, duration];
+  const gaps = bounds.slice(1).map((end, index) => end - bounds[index]);
+  const largestGap = Math.max(...gaps);
+  function addCut() {
+    if (!valid || cuts.length >= 31 || largestGap < 2) return;
+    const index = gaps.indexOf(largestGap);
+    const next = [...cutTimes];
+    next.splice(index, 0, bounds[index] + Math.floor(largestGap / 2));
+    setCuts(next.map((ms) => String(ms / 1000)));
+  }
+  const preview = valid
+    ? {
+        ...room,
+        segments: bounds.slice(1).map((end, index) => ({
+          start: bounds[index],
+          end,
+          team: (index % 2 ? 'B' : 'A') as Team,
+          singerId: null,
+        })),
+      }
+    : room;
   return (
     <section className="card">
       <div className="section-title">
@@ -93,35 +125,65 @@ function TurnsEditor({ room, act, disabled }: { room: Room; act: Act; disabled: 
       <h3>{room.song?.title || 'Choose a song to set handoffs'}</h3>
       {room.song && (
         <>
-          <Timeline room={room} />
+          <Timeline room={preview} />
           <form
             onSubmit={(e) => {
               e.preventDefault();
               void act('timeline', { cuts: cuts.map((n) => Math.round(Number(n) * 1000)) });
             }}
           >
+            <small>
+              {cuts.length + 1} turns · {room.names.A} and {room.names.B} alternate
+            </small>
             <div className="cuts">
               {cuts.map((v, i) => (
-                <label key={i}>
-                  Switch {i + 1} · sec
-                  <input
-                    aria-label={'Switch ' + (i + 1) + ' seconds'}
-                    type="number"
-                    required
-                    step=".001"
-                    min=".001"
-                    max={(room.song!.duration - 1) / 1000}
-                    value={v}
-                    onChange={(e) =>
-                      setCuts(cuts.map((old, j) => (i === j ? e.target.value : old)))
-                    }
-                  />
-                </label>
+                <div key={i}>
+                  <label>
+                    Switch {i + 1} · sec
+                    <input
+                      aria-label={'Switch ' + (i + 1) + ' seconds'}
+                      type="number"
+                      required
+                      disabled={disabled}
+                      step=".001"
+                      min=".001"
+                      max={(room.song!.duration - 1) / 1000}
+                      value={v}
+                      onChange={(e) =>
+                        setCuts(cuts.map((old, j) => (i === j ? e.target.value : old)))
+                      }
+                    />
+                  </label>
+                  <button
+                    type="button"
+                    className="text-button"
+                    aria-label={'Remove switch ' + (i + 1)}
+                    disabled={disabled || cuts.length <= 1}
+                    onClick={() => setCuts(cuts.filter((_, index) => index !== i))}
+                  >
+                    <X size={14} />
+                    Remove
+                  </button>
+                </div>
               ))}
             </div>
             <button
+              type="button"
+              disabled={disabled || !valid || cuts.length >= 31 || largestGap < 2}
+              onClick={addCut}
+            >
+              <Plus size={16} />
+              Add handoff
+            </button>
+            {!valid && (
+              <p className="error" role="alert">
+                Enter increasing switch times inside the song.
+              </p>
+            )}
+            <button
               disabled={
                 disabled ||
+                !valid ||
                 JSON.stringify(cuts.map((n) => Math.round(Number(n) * 1000))) ===
                   JSON.stringify(room.plan.slice(0, -1).map((s) => s.end))
               }
