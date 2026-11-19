@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Check, Crown, MicVocal, Radio, Users } from 'lucide-react';
+import { useRef, useState } from 'react';
+import { Check, Crown, MicVocal, Radio, Users, Square } from 'lucide-react';
 import { SyncedVideo } from './Video';
 import { JoinQR, Teams, Timeline, Results, Vote, useTurn } from './Shared';
 import { message, time, type Channel, type Team } from './room';
@@ -92,6 +92,23 @@ export function Performance({ ch, leader = false }: { ch: Channel; leader?: bool
   const r = ch.data!.room,
     me = r.members.find((p) => p.id === ch.person),
     { pos, current, next, left } = useTurn(r, ch.offset);
+  const [ending, setEnding] = useState(false),
+    [endError, setEndError] = useState('');
+  const endingRef = useRef(false);
+  async function endSong() {
+    if (endingRef.current) return;
+    endingRef.current = true;
+    setEnding(true);
+    setEndError('');
+    try {
+      await ch.command('finish');
+    } catch (error) {
+      setEndError(message(error));
+    } finally {
+      endingRef.current = false;
+      setEnding(false);
+    }
+  }
   const live = r.phase === 'live',
     team = me?.team || 'A';
   if (r.phase === 'results')
@@ -170,6 +187,19 @@ export function Performance({ ch, leader = false }: { ch: Channel; leader?: bool
         </div>
       )}
       {leader && r.song && <Timeline room={r} pos={pos} />}
+      {leader && live && (
+        <div style={{ display: 'grid', justifyItems: 'end', gap: 8, marginTop: 16 }}>
+          <button className="finish" disabled={ending || !ch.online} onClick={endSong}>
+            <Square size={16} />
+            {ending ? 'Ending song…' : 'End song & vote'}
+          </button>
+          {endError && (
+            <p className="error" role="alert">
+              {endError}
+            </p>
+          )}
+        </div>
+      )}
       {!leader && (
         <small className="handoff-time">
           {live

@@ -105,7 +105,9 @@ test('switch now preserves coverage and changes side at the boundary without see
 });
 test('role, match ID, control version and natural end checks fence stale or ineligible clients', () => {
   const s = apply(setup(), 'start');
-  for (const a of [viewer, tv]) assert.throws(() => apply(s, 'finish', {}, a));
+  assert.throws(() => apply(s, 'finish', {}, viewer));
+  assert.equal(apply(s, 'finish', {}, tv).phase, 'voting');
+  assert.throws(() => apply(s, 'pause', {}, tv));
   assert.throws(() => apply(s, 'finish', { matchId: randomUUID() }));
   assert.throws(() => apply(s, 'pause', { version: -1 }));
   assert.throws(() => apply(s, 'report', { epoch: s.anchor.epoch, pos: 200, mode: 'ended' }, tv));

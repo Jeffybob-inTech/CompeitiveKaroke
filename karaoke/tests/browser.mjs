@@ -205,7 +205,8 @@ try {
   await b.getByRole('heading', { name: 'YOUR TURN' }).waitFor();
   await host.getByRole('button', { name: 'Restart song' }).click();
   await tv.waitForFunction(() => document.querySelector('video')?.currentTime < 2);
-  await host.getByRole('button', { name: 'Finish early & open voting' }).click();
+  assert.equal(await a.getByRole('button', { name: 'End song & vote' }).count(), 0);
+  await tv.getByRole('button', { name: 'End song & vote' }).click();
   await voter.getByRole('button', { name: 'Team Purple', exact: true }).click();
   await voter.getByText('Your vote is in.').waitFor();
   await voter.reload();

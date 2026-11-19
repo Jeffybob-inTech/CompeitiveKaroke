@@ -142,7 +142,9 @@ test('room routes and sockets enforce scoped credentials, host commands, leader 
     );
     const rejoined = await socket(a);
     assert.equal((await rejoined.emitWithAck('sync', {})).room.anchor.pos, 3500);
-    await command(hs, host, 'finish');
+    assert.equal((await command(as, a, 'finish')).status, 403);
+    assert.equal((await command(ts, display, 'pause')).status, 403);
+    assert.equal((await command(ts, display, 'finish')).ok, true);
     assert.equal((await command(as, a, 'vote', { team: 'A' })).status, 403);
     const results = await Promise.all([
       command(vs, v, 'vote', { team: 'B' }),
