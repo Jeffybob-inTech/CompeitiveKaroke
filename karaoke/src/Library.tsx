@@ -95,6 +95,7 @@ export function Library({
   act: (type: string, p?: Record<string, unknown>) => Promise<void>;
   busy: boolean;
 }) {
+  const [saved, setSaved] = useState<{ path: string; title: string; duration_ms: number }[]>([]);
   const [items, setItems] = useState<Song[]>([]),
     [limit, setLimit] = useState(0),
     [refresh, setRefresh] = useState(0);
@@ -112,7 +113,11 @@ export function Library({
   useEffect(() => {
     let active = true;
     api<{ items: Song[]; limit: number }>(pathFor(ch.code, 'library'), ch.auth)
-      .then((d) => {
+      .then(async (d) => {
+        const persistent = await api<{
+          items: { path: string; title: string; duration_ms: number }[];
+        }>(pathFor(ch.code, 'saved'), ch.auth);
+        if (active) setSaved(persistent.items);
         if (active) {
           setItems(d.items);
           setLimit(d.limit);
@@ -213,6 +218,35 @@ export function Library({
         <Music2 />
         <h2>Song library</h2>
       </div>
+      {saved
+        .filter(
+          (s) =>
+            !items.some((item) => (item as Song & { storagePath?: string }).storagePath === s.path)
+        )
+        .map((s) => (
+          <div className="song-row" key={s.path}>
+            <Music2 size={19} />
+            <div className="grow">
+              <strong>{s.title}</strong>
+              <small>{time(s.duration_ms)} · Saved library</small>
+            </div>
+            <button
+              disabled={busy}
+              onClick={async () => {
+                setError('');
+                try {
+                  const item = (await send('saved/import', { path: s.path })) as Song;
+                  setRefresh((n) => n + 1);
+                  await act('choose', { mediaId: item.id });
+                } catch (e) {
+                  setError(message(e));
+                }
+              }}
+            >
+              Use song
+            </button>
+          </div>
+        ))}
       {items.map((s) => (
         <div className="song-row" key={s.id}>
           <span className="song-icon">

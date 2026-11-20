@@ -78,11 +78,21 @@ export class RequestError extends Error {
     super(message);
   }
 }
+export function libraryKey() {
+  const key = 'king-mic.library-key';
+  let token = localStorage.getItem(key);
+  if (!token) {
+    token = secret();
+    localStorage.setItem(key, token);
+  }
+  return token;
+}
 export async function api<T>(path: string, auth?: Auth | null, body?: unknown): Promise<T> {
   const response = await fetch(origin + path, {
     method: body === undefined ? 'GET' : 'POST',
     headers: {
       ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
+      ...(auth?.kind === 'host' ? { 'X-Karaoke-Library': libraryKey() } : {}),
       ...(auth ? { Authorization: 'Bearer ' + auth.token, 'X-Karaoke-Role': auth.kind } : {}),
     },
     ...(body === undefined ? {} : { body: JSON.stringify(body) }),
@@ -182,7 +192,7 @@ export function useRoom(code: string, auth: Auth) {
         if (!alive) return;
         install(d, t);
         s = io(origin + '/karaoke', {
-          auth: { code, ...auth },
+          auth: { code, ...auth, ...(auth.kind === 'host' ? { libraryKey: libraryKey() } : {}) },
           autoConnect: false,
           transports: ['websocket', 'polling'],
           tryAllTransports: true,
